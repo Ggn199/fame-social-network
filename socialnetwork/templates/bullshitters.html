@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Bullshitters List</h2>
+    
+    {% if bullshitters_data %}
+        {% for expertise_area, users in bullshitters_data.items %}
+        <div class="card mb-4">
+            <div class="card-header bg-danger text-white">
+                <h3>{{ expertise_area.label }}</h3>
+                {% if expertise_area.parent_expertise_area %}
+                    <small>Parent: {{ expertise_area.parent_expertise_area.label }}</small>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                <table class="table table-striped table-hover">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th>User</th>
+                            <th>Fame Level</th>
+                            <th>Member Since</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user_info in users %}
+                        <tr>
+                            <td>
+                              
+                                    {{ user_info.user.first_name }} {{ user_info.user.last_name }}
+                                </a>
+                                <small class="text-muted">({{ user_info.user.email }})</small>
+                            </td>
+                            <td class="font-weight-bold text-danger">
+                                {{ user_info.fame_level_numeric }} ({{ user_info.fame_level_name }}
+)
+                            </td>
+                            <td>
+                                {{ user_info.date_joined|date:"Y-m-d" }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="alert alert-info">
+            No users with negative fame found in any expertise area.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% load static %}
+{% load highlight %}
+
+{% block title %}Timeline{% endblock %}
+
+{% block body %}
+
+{# Community Mode Toggle and Community Sections #}
+<div class="container-fluid">
+    <div class="row">
+        {# Left Sidebar for Communities #}
+        <div class="col-md-3" style="padding-left: 40px;">
+            {# Community Mode Toggle #}
+            <div class="card mb-4" style="border-color: white;">
+                <form action="{% url 'sn:toggle_community_mode' %}" method="POST">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-{% if community_mode %}danger{% else %}success{% endif %}"
+                        style="width: 100%;">
+                        {% if community_mode %}
+                        Exit Community Mode
+                        {% else %}
+                        Enter Community Mode
+                        {% endif %}
+                    </button>
+                </form>
+            </div>
+
+            {# Joined Communities #}
+            <div class="card mb-4" style="border-color: white;">
+                <div class="card-header bg-primary text-white">
+                    <h5>Your Communities</h5>
+                </div>
+                <div class="card-body">
+                    {% if joined_communities %}
+                    <ul class="list-group">
+                        {% for community in joined_communities %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                            style="padding: 10px;">
+                            {{ community.label }}
+                            <form action="{% url 'sn:leave_community' %}" method="POST">
+                                {% csrf_token %}
+                                <input type="hidden" name="community_id" value="{{ community.id }}">
+                                <button type="submit" class="btn btn-sm btn-danger">Leave</button>
+                            </form>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted">You haven't joined any communities yet.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# Eligible Communities #}
+            <div class="card mb-4" style="border-color: white;">
+                <div class="card-header bg-info text-white">
+                    <h5>Available Communities</h5>
+                </div>
+                <div class="card-body">
+                    {% if eligible_communities %}
+                    <ul class="list-group">
+                        {% for community in eligible_communities %}
+                        {% if community not in joined_communities %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                            style="padding: 10px;">
+                            {{ community.label }}
+                            <form action="{% url 'sn:join_community' %}" method="POST">
+                                {% csrf_token %}
+                                <input type="hidden" name="community_id" value="{{ community.id }}">
+                                <button type="submit" class="btn btn-sm btn-success">Join</button>
+                            </form>
+                        </li>
+                        {% endif %}
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted">No communities available to join.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# Main Timeline Content #}
+        <div class="col-md-9">
+            {# Search and Post Form #}
+            <div class="card"
+                style="margin-bottom: 20px; border-color: white; width: 300px; margin-left: auto; margin-right: 40px;">
+                <form action="/sn/html/timeline" method="get">
+                    <div class="flex-container">
+                        <input type="text" name="search" placeholder="{{ searchkeyword }}">
+                        <button type="submit" class="btn btn-secondary">Search</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card" style="margin-bottom: 20px; margin-left: 0; margin-right: 40px;">
+                <form action="/sn/api/posts" method="post">
+                    {% csrf_token %}
+                    <textarea class="form-control" rows="5" name="text"></textarea>
+                    <button type="submit" class="btn btn-secondary">Post</button>
+                </form>
+            </div>
+
+            {# Timeline Posts #}
+            <h3 style="margin-left: 0">Timeline</h3>
+            {% for post in posts %}
+            <div class="card {% if post.published %}bg-white{% else %}bg-mistyrose{% endif %}"
+                style="margin-bottom: 20px; margin-left: 0; margin-right: 40px;">
+                <div class="flex-container">
+                    <b><a href="/fame/html/fame?userid={{ post.author.id }}">{{ post.author.name|highlight:searchkeyword
+                            }}</a></b>&nbsp;
+                    <span style="color:gray">{{ post.author.email|highlight:searchkeyword }}</span>&nbsp;&nbsp;
+                    <span style="color:gray">{{ post.date_submitted }}</span>
+                    {% if not post.published %}
+                    <span style="color:red">&nbsp;[not published, only visible for you]</span>
+                    {% endif %}
+                    {% if post.published and post.author.id == request.user.id %}
+                    <span style="color:green">&nbsp;[published, visible for everybody]</span>
+                    {% endif %}
+                </div>&nbsp;<br>
+                <p>{{ post.content|highlight:searchkeyword }}</p>
+
+                <div class="flex-container">
+                    {% for key,value in post.expertise_area_and_truth_ratings.items %}
+                    {% if value.numeric_value < 0 %} <div class="bullshit"><b>{{ key }}</b>: {{ value.name }}</div>
+                {% elif value.numeric_value > 0 %}
+                <div class="ok"><b>{{ key }}</b>: {{ value.name }}</div>
+                {% else %}
+                <div class="neutral"><b>{{ key }}</b>: {{ value.name }}</div>
+                {% endif %}
+                {% endfor %}<br>
+            </div>
+            <div class="flex-container">
+                <div><i class="fa-regular fa-comment" style="color:gray;"></i> {{ post.citations }}</div>
+                <div><i class="fa-solid fa-retweet" style="color:gray;"></i> {{ post.replies }}</div>
+                {% for key,value in post.user_ratings.items %}
+                {% if key == "A" %}
+                <div><i class="fa-solid fa-thumbs-up" style="color:blue;"></i>&nbsp;{{ value }}</div>
+                {% elif key == "L" %}
+                <div><i class="fa-solid fa-heart" style="color:green;"></i>&nbsp;{{ value }}</div>
+                {% elif key == "D" %}
+                <div><i class="fa-solid fa-thumbs-down" style="color:red;"></i> {{ value }}</div>
+                {% endif %}
+                {% endfor %}
+                <div><i class="fa-solid fa-chart-simple" style="color:gray;"></i> 0</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+</div>
+<br><br>
+
+{% endblock %}
+<!-- CHANGE MARKER: End of timeline.html, changes can be reverted from here if needed. -->
+
+<style>
+.bg-white {
+    background-color: white !important;
+}
+.bg-mistyrose {
+    background-color: mistyrose !important;
+}
+</style>
